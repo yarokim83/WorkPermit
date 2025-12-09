@@ -205,13 +205,18 @@ class WorkPermitApp:
         header_frame.pack(fill=tk.X)
         ttk.Label(header_frame, text="Work Permit Email Sender", style="Title.TLabel").pack(side=tk.TOP, anchor="w", pady=(0, 15))
         
+        # Load settings
+        settings = data_manager.load_settings()
+        default_recipient = settings.get("recipient", "baewoong.kim@hpnt.co.kr")
+        default_subject = settings.get("subject", "기술팀 작업허가서 송부 드립니다.")
+        
         input_frame = ttk.Frame(header_frame)
         input_frame.pack(fill=tk.X)
         ttk.Label(input_frame, text="Recipient Email:").pack(side=tk.LEFT)
-        self.recipient_var = tk.StringVar(value="baewoong.kim@hpnt.co.kr")
+        self.recipient_var = tk.StringVar(value=default_recipient)
         ttk.Entry(input_frame, textvariable=self.recipient_var, width=30).pack(side=tk.LEFT, padx=(5, 20))
         ttk.Label(input_frame, text="Subject:").pack(side=tk.LEFT)
-        self.subject_var = tk.StringVar(value="기술팀 작업허가서 송부 드립니다.")
+        self.subject_var = tk.StringVar(value=default_subject)
         ttk.Entry(input_frame, textvariable=self.subject_var, width=50).pack(side=tk.LEFT, padx=5)
         
         # IMPORTANT: Pack buttons FIRST (before canvas) so they get their space
@@ -239,6 +244,27 @@ class WorkPermitApp:
         self.col_weights = [1, 2, 3, 5, 3, 3, 2, 2, 1, 6, 1]
         self._create_headers(self.scrollable_frame)
         self.add_row()
+
+    # ... (rest of the class) ...
+
+    def send_email(self):
+        data = self.get_current_data()
+        if not data:
+            messagebox.showwarning("Warning", "No data to send.")
+            return
+        recipient = self.recipient_var.get()
+        subject = self.subject_var.get()
+        
+        # Save settings and history
+        data_manager.save_settings(recipient, subject)
+        data_manager.save_session(data)
+        
+        success, msg = email_sender.create_draft_email(recipient, subject, data)
+        if success:
+            messagebox.showinfo("Success", msg)
+            self.load_history_view()
+        else:
+            messagebox.showerror("Error", msg)
 
     def _init_bottom_section(self):
         # Header
@@ -441,7 +467,11 @@ class WorkPermitApp:
             return
         recipient = self.recipient_var.get()
         subject = self.subject_var.get()
+        
+        # Save settings and history
+        data_manager.save_settings(recipient, subject)
         data_manager.save_session(data)
+        
         success, msg = email_sender.create_draft_email(recipient, subject, data)
         if success:
             messagebox.showinfo("Success", msg)

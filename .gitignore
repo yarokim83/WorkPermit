@@ -15,3 +15,9 @@ env/
 
 # Data files
 work_permit_history.json
+settings.json
+
+# Build artifacts
+build/
+dist/
+*.spec

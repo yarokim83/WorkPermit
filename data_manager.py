@@ -73,3 +73,27 @@ def delete_row_from_history(row_index: int) -> List[Dict[str, Any]]:
 def save_session(session_data: List[Dict[str, Any]]):
     """Saves rows to history (appends, doesn't replace)."""
     add_rows_to_history(session_data)
+
+SETTINGS_FILE = "settings.json"
+
+def load_settings() -> Dict[str, str]:
+    """Loads application settings (email, subject)."""
+    if not os.path.exists(SETTINGS_FILE):
+        return {}
+    try:
+        with open(SETTINGS_FILE, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except (json.JSONDecodeError, IOError):
+        return {}
+
+def save_settings(recipient: str, subject: str):
+    """Saves application settings."""
+    settings = {
+        "recipient": recipient,
+        "subject": subject
+    }
+    try:
+        with open(SETTINGS_FILE, 'w', encoding='utf-8') as f:
+            json.dump(settings, f, ensure_ascii=False, indent=2)
+    except IOError as e:
+        print(f"Error saving settings: {e}")
